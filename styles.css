@@ -123,6 +123,8 @@ nav a[aria-current="page"] { background: var(--accent); color: var(--accent-ink)
 .highlight { border-color: var(--brand); background: var(--tint); }
 .note { background: var(--tint); border-radius: 12px; padding: 12px 14px; }
 .note input { display: block; width: 100%; margin-top: 8px; }
+.status > .note p.small { margin: 12px 0 0; }
+.card.call .btn { margin-bottom: 10px; }
 .note.warn { background: var(--warn); }
 .habit-card .sentence { font: 700 1.25rem/1.35 var(--sans); margin: 0 0 10px; text-wrap: balance; }
 .why { color: var(--muted); border-left: 3px solid var(--sun); padding-left: 10px; }

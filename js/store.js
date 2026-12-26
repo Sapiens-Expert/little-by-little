@@ -34,7 +34,8 @@
       why: str(h.why, 240),
       prep: str(h.prep, 80),
       days: days.length ? days : [0, 1, 2, 3, 4, 5, 6],
-      startDate: h.startDate
+      startDate: h.startDate,
+      lang: h.lang === 'ru' ? 'ru' : 'en'
     };
   }
 

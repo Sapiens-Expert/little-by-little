@@ -1,0 +1,16 @@
+{
+  "name": "Понемногу от O!Sapiens",
+  "short_name": "Понемногу",
+  "description": "Одна привычка, понемногу, пока не станет второй натурой.",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f0f0f0",
+  "theme_color": "#f0f0f0",
+  "icons": [
+    { "src": "../icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "../icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "../icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

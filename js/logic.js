@@ -219,31 +219,43 @@
   /* ---------- wording ---------- */
 
   function looksLikeAvoidance(text) {
-    return /^\s*(stop|quit|no more|no |don'?t|do not|never|less |avoid|give up|cut )/i.test(text || '');
+    // no \b for Russian: it does not see Cyrillic letters as part of a word
+    return /^\s*(stop|quit|no more|no |don'?t|do not|never|less |avoid|give up|cut )/i.test(text || '') ||
+      /^\s*(не |перестать|бросить|прекратить|отказаться|меньше |избегать|хватит )/i.test(text || '');
   }
 
   function lowerFirst(s) {
     if (!s) return s;
     // keep "I", names in capitals and acronyms as they are
-    if (/^(I\b|[A-Z]{2,})/.test(s)) return s;
+    if (/^(I\b|[A-ZА-ЯЁ]{2,})/.test(s)) return s;
     return s.charAt(0).toLowerCase() + s.slice(1);
   }
 
+  function upperFirst(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+
   function trimEnd(s) { return String(s || '').trim().replace(/[.!?;,]+$/, ''); }
 
+  // A habit keeps the language it was written in, so its own words and ours always match.
+  // Russian uses "moment — action", which stays grammatical whatever the person types.
   function cueClause(habit) {
-    if (habit.cueType === 'time') return 'At ' + trimEnd(habit.cue);
+    var ru = habit.lang === 'ru';
+    if (habit.cueType === 'time') return (ru ? 'В ' : 'At ') + trimEnd(habit.cue);
+    if (ru) return upperFirst(trimEnd(habit.cue));
     return 'After ' + lowerFirst(trimEnd(habit.cue).replace(/^after\s+/i, ''));
   }
 
   function sentence(habit) {
     var place = trimEnd(habit.place);
-    return cueClause(habit) + ', I will ' + lowerFirst(trimEnd(habit.action)) +
+    return cueClause(habit) + (habit.lang === 'ru' ? ' — ' : ', I will ') + lowerFirst(trimEnd(habit.action)) +
       (place ? ' (' + place + ')' : '') + '.';
   }
 
   function ifThen(habit) {
     if (!habit.obstacle || !habit.plan) return '';
+    if (habit.lang === 'ru') {
+      return 'Если ' + lowerFirst(trimEnd(habit.obstacle).replace(/^если\s+/i, '')) +
+        ', то ' + lowerFirst(trimEnd(habit.plan).replace(/^то\s+/i, '')) + '.';
+    }
     return 'If ' + lowerFirst(trimEnd(habit.obstacle).replace(/^if\s+/i, '')) +
       ', then I will ' + lowerFirst(trimEnd(habit.plan).replace(/^(then\s+)?(i will\s+)?/i, '')) + '.';
   }
@@ -303,13 +315,20 @@
     return String(s).replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
   }
 
-  // RFC 5545 wants lines of at most 75 bytes; folding by 60 characters stays under it for ordinary text
+  // RFC 5545 wants lines of at most 75 bytes. Russian letters take two bytes each, so count bytes.
+  function bytes(c) { var n = c.codePointAt(0); return n < 0x80 ? 1 : n < 0x800 ? 2 : n < 0x10000 ? 3 : 4; }
+
   function fold(line) {
-    var chars = Array.from(line), out = [];
-    while (chars.length > 60) out.push(chars.splice(0, 60).join(''));
-    out.push(chars.join(''));
+    var out = [''], size = 0;
+    Array.from(line).forEach(function (c) {
+      if (size + bytes(c) > 72) { out.push(''); size = 0; }
+      out[out.length - 1] += c;
+      size += bytes(c);
+    });
     return out.join('\r\n ');
   }
+
+  function smallLine(habit) { return (habit.lang === 'ru' ? 'Малая версия тоже считается: ' : 'Small version counts: ') + habit.tiny; }
 
   function icsFor(habit, time, today, nowISO) {
     var day = firstScheduled(habit, today);
@@ -325,7 +344,7 @@
       'DTEND:' + stamp(day, plusMinutes(time, 10)),
       'RRULE:' + rrule(habit),
       'SUMMARY:' + icsText(sentence(habit)),
-      'DESCRIPTION:' + icsText('Small version counts: ' + habit.tiny),
+      'DESCRIPTION:' + icsText(smallLine(habit)),
       'BEGIN:VALARM',
       'ACTION:DISPLAY',
       'DESCRIPTION:' + icsText(sentence(habit)),
@@ -341,7 +360,7 @@
     var q = [
       'action=TEMPLATE',
       'text=' + encodeURIComponent(sentence(habit)),
-      'details=' + encodeURIComponent('Small version counts: ' + habit.tiny),
+      'details=' + encodeURIComponent(smallLine(habit)),
       'dates=' + stamp(day, time) + '/' + stamp(day, plusMinutes(time, 10)),
       'recur=' + encodeURIComponent('RRULE:' + rrule(habit))
     ];
@@ -375,10 +394,13 @@
     return out.slice(0, 3);
   }
 
-  // Instagram and Facebook open links in a browser of their own, which keeps its own saved data
-  function inAppBrowser(ua) {
+  // These apps open links in a browser of their own, which keeps its own saved data.
+  // Telegram's looks like an ordinary browser and only gives itself away through an object it adds to the page.
+  function inAppBrowser(ua, win) {
     if (/Instagram/.test(ua || '')) return 'Instagram';
     if (/FBAN|FBAV|FB_IAB/.test(ua || '')) return 'Facebook';
+    if (/LinkedInApp/i.test(ua || '')) return 'LinkedIn';
+    if (win && ('TelegramWebview' in win || 'TelegramWebviewProxy' in win || 'TelegramWebviewProxyProto' in win)) return 'Telegram';
     return '';
   }
 

@@ -72,7 +72,7 @@
   }
 
   /**
-   * opts: { reps, wear (0..1), misses (recent unplanned misses), fresh (done today), graduated (count) }
+   * opts: { reps, label (read aloud), wear (0..1), misses (recent unplanned misses), fresh (done today), graduated (count) }
    */
   function scene(opts) {
     var reps = opts.reps || 0;
@@ -80,9 +80,7 @@
     var misses = Math.min(4, opts.misses || 0);
     var out = [];
 
-    var label = reps === 0
-      ? 'A meadow with a faint line where your path will be.'
-      : 'A meadow with a path to a tree, made by ' + reps + (reps === 1 ? ' visit.' : ' visits.');
+    var label = opts.label || 'A meadow with a path.';
 
     out.push('<svg class="scene" viewBox="0 0 400 260" role="img" preserveAspectRatio="xMidYMid slice" aria-label="' + label + '">');
     out.push('<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">' +
