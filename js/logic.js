@@ -375,7 +375,15 @@
     return out.slice(0, 3);
   }
 
+  // Instagram and Facebook open links in a browser of their own, which keeps its own saved data
+  function inAppBrowser(ua) {
+    if (/Instagram/.test(ua || '')) return 'Instagram';
+    if (/FBAN|FBAV|FB_IAB/.test(ua || '')) return 'Facebook';
+    return '';
+  }
+
   var api = {
+    inAppBrowser: inAppBrowser,
     AUDIT_STARTS: AUDIT_STARTS,
     auditAreas: auditAreas,
     WEEKDAYS: WEEKDAYS,

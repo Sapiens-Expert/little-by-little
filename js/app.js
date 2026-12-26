@@ -17,6 +17,7 @@
   var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var isInstalled = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+  var inApp = L.inAppBrowser(navigator.userAgent);
   var shownDay = L.todayKey();
 
   var VIEWS = ['today', 'path', 'about'];
@@ -31,6 +32,7 @@
     confirm: null,     // 'graduate' | 'wipe'
     fresh: false,      // just logged: animate the newest footprint
     message: '',
+    link: '',          // the in-app note: '', 'copied' or 'manual'
     paste: ''          // text in the restore box
   };
 
@@ -190,6 +192,25 @@
     render({ focus: true });
   }
 
+  /* ---------- inside Instagram or Facebook ---------- */
+
+  function inAppNote() {
+    if (!inApp) return null;
+    return h('div', { class: 'note' },
+      h('p', {}, h('strong', {}, 'Open this in your browser first. '),
+        'You are inside ' + inApp + '\'s own browser, so a habit saved here will not show up in Safari or Chrome. ' +
+        'Tap the three dots and choose to open in your browser, or copy the link and paste it there.'),
+      button(ui.link === 'copied' ? 'Link copied' : 'Copy link', copyLink, 'ghost', { 'data-key': 'copy-link' }),
+      ui.link === 'manual' && h('input', { type: 'text', readonly: true, value: location.href, 'aria-label': 'Link to this page',
+        onfocus: function (e) { e.target.select(); } }));
+  }
+
+  function copyLink() {
+    function manual() { ui.link = 'manual'; render(); announce('Select the link and copy it.'); }
+    if (!navigator.clipboard) return manual();
+    navigator.clipboard.writeText(location.href).then(function () { ui.link = 'copied'; render(); announce('Link copied.'); }, manual);
+  }
+
   /* ---------- welcome ---------- */
 
   function welcomeView() {
@@ -199,7 +220,8 @@
       h('h1', {}, next ? 'One habit is second nature. Ready for the next?' : 'One habit, little by little, until it is second nature.'),
       h('p', { class: 'lead' },
         'Pick one thing. Make it small. Tie it to your day. Each time you do it the path gets clearer, until you no longer need this app.'),
-      isIOS && !isInstalled && h('p', { class: 'note' },
+      inAppNote(),
+      !inApp && isIOS && !isInstalled && h('p', { class: 'note' },
         h('strong', {}, 'On iPhone or iPad? '),
         'First tap Share, then Add to Home Screen, and set up your habit from the new icon. It keeps its own memory.'),
       button(next ? 'Choose my next habit' : 'Choose my habit', function () { startWizard(); }, 'primary wide'),
@@ -221,6 +243,7 @@
   // the chosen habit opens in the setup form with every known field filled in
   function startFromAudit(id) {
     var p = L.AUDIT_STARTS[id];
+    history.replaceState(null, '', '#start=' + id);
     startWizard({ action: p.action, tiny: p.tiny, cueType: 'after', cue: p.cue, prep: p.prep });
     ui.wizard.area = p.area;
     render({ focus: true });
@@ -262,7 +285,8 @@
       h('p', { class: 'center small' },
         h('a', { href: '#today', onclick: function (e) { e.preventDefault(); startWizard(); } }, 'Choose a different habit')),
       h('p', { class: 'quiet center small' }, 'Only the area names came with this link, not your answers or scores. What you write stays in this browser.'),
-      isIOS && !isInstalled && h('p', { class: 'note' },
+      inAppNote(),
+      !inApp && isIOS && !isInstalled && h('p', { class: 'note' },
         h('strong', {}, 'On iPhone or iPad? '), 'Safari and a Home Screen icon keep separate memories. Pick one and stay with it.')
     ];
   }
@@ -314,7 +338,8 @@
         h('h2', {}, 'What do you want to do?'),
         h('p', { class: 'quiet' }, 'One thing. You can add the next one when this one runs by itself.'),
         w.area && h('p', { class: 'note' }, 'Filled in from your audit (' + w.area + '). Change any word, or just tap Next.'),
-        w.area && isIOS && !isInstalled && h('p', { class: 'note' },
+        w.area && inAppNote(),
+        w.area && !inApp && isIOS && !isInstalled && h('p', { class: 'note' },
           h('strong', {}, 'On iPhone or iPad? '), 'Safari and a Home Screen icon keep separate memories. Pick one and stay with it.'),
         field('action', 'My habit', { placeholder: 'Walk for 10 minutes' }, function () {
           reframe.hidden = !L.looksLikeAvoidance(d.action);
