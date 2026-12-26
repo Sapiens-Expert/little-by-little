@@ -987,7 +987,7 @@
         button('Apple or Outlook file', function () {
           download('little-by-little-reminder.ics', 'text/calendar', L.icsFor(habit, state.settings.reminderTime, L.todayKey()));
         }, 'ghost')),
-      h('p', { class: 'quiet small' }, 'Google Calendar opens with your habit filled in, so Google receives that sentence.'));
+      h('p', { class: 'quiet small' }, 'Google Calendar opens with your habit filled in, so Google receives that sentence and your small version.'));
   }
 
   function aboutView() {
