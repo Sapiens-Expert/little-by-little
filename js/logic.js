@@ -348,7 +348,36 @@
     return 'https://calendar.google.com/calendar/render?' + q.join('&');
   }
 
+  /* ---------- arriving from the Biological Debt Audit ---------- */
+
+  // One starter habit for each of the audit's ten systems: its "keystone move", made small.
+  var AUDIT_STARTS = {
+    sleep: { area: 'Sleep', action: 'Get up straight away', tiny: 'Put both feet on the floor', cue: 'my alarm rings', prep: 'the alarm across the room, set for the same time every day' },
+    nutrition: { area: 'Nutrition', action: 'Eat some protein first', tiny: 'Take one bite of protein first', cue: 'I sit down to my first meal', prep: 'something with protein ready the night before' },
+    movement: { area: 'Movement', action: 'Walk for 20 minutes', tiny: 'Put on shoes and step outside', cue: 'lunch', prep: 'shoes by the door' },
+    stress: { area: 'Stress Regulation', action: 'Do three rounds of a double breath in and a long breath out', tiny: 'Do one round', cue: 'I close my laptop', prep: 'a small note on the laptop' },
+    social: { area: 'Social Connection', action: 'Check in with one person I care about', tiny: 'Send one kind word', cue: 'lunch', prep: 'three names on a note' },
+    light: { area: 'Light Exposure', action: 'Step outside into daylight', tiny: 'Stand in the open doorway for one minute', cue: 'I get up', prep: 'shoes and a coat by the door' },
+    agency: { area: 'Agency', action: 'Spend five minutes on something I chose', tiny: 'Write down the one thing I choose', cue: 'I wake up', prep: 'the phone out of reach' },
+    meaning: { area: 'Meaning', action: 'Read my line on why I do this work, and keep it true', tiny: 'Read it once', cue: 'my morning coffee', prep: 'a card that starts "The reason I do what I do is"' },
+    rest: { area: 'Rest', action: 'Eat one meal with no screens', tiny: 'Keep the phone face down for the first five minutes', cue: 'I sit down for dinner', prep: 'a spot for the phone away from the table' },
+    curiosity: { area: 'Curiosity', action: 'Spend 15 minutes on something outside my work', tiny: 'Open it and look for one minute', cue: 'dinner', prep: 'a short list of things I want to explore' }
+  };
+
+  // "#start=sleep,stress,light": area names only, never scores. It sits after the #, so no server sees it.
+  function auditAreas(hash) {
+    var m = /^#start=([a-z,]+)$/.exec(hash || '');
+    if (!m) return [];
+    var out = [];
+    m[1].split(',').forEach(function (id) {
+      if (Object.prototype.hasOwnProperty.call(AUDIT_STARTS, id) && out.indexOf(id) === -1) out.push(id);
+    });
+    return out.slice(0, 3);
+  }
+
   var api = {
+    AUDIT_STARTS: AUDIT_STARTS,
+    auditAreas: auditAreas,
     WEEKDAYS: WEEKDAYS,
     RAIN_DAYS_PER_WEEK: RAIN_DAYS_PER_WEEK,
     REMINDER_COUNT: REMINDER_COUNT,

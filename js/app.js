@@ -23,6 +23,7 @@
   var ui = {
     view: VIEWS.indexOf(location.hash.slice(1)) !== -1 ? location.hash.slice(1) : 'today',
     wizard: null,      // { step, draft, editing }
+    audit: L.auditAreas(location.hash), // areas brought over by a link from the audit
     checkin: null,     // { answers: [], obstacle, result }
     skipping: false,   // reason picker open for today
     editDay: null,     // a past day being corrected
@@ -151,6 +152,7 @@
     var view;
     if (ui.wizard) view = wizardView();
     else if (ui.checkin) view = checkinView();
+    else if (ui.audit.length) view = auditView();
     else if (ui.view === 'about') view = aboutView();
     else if (!state.habit) view = welcomeView();
     else if (ui.view === 'path') view = pathView();
@@ -181,6 +183,7 @@
   function go(view) {
     ui.view = view;
     ui.wizard = ui.checkin = ui.confirm = ui.editDay = null;
+    ui.audit = [];
     ui.skipping = false;
     ui.message = '';
     if (location.hash !== '#' + view) history.replaceState(null, '', '#' + view);
@@ -211,6 +214,57 @@
     go('about');
     var box = document.getElementById('f-restore');
     if (box) { box.scrollIntoView({ block: 'center' }); box.focus({ preventScroll: true }); }
+  }
+
+  /* ---------- arriving from the audit ---------- */
+
+  // the chosen habit opens in the setup form with every known field filled in
+  function startFromAudit(id) {
+    var p = L.AUDIT_STARTS[id];
+    startWizard({ action: p.action, tiny: p.tiny, cueType: 'after', cue: p.cue, prep: p.prep });
+    ui.wizard.area = p.area;
+    render({ focus: true });
+  }
+
+  // one area in the link means the habit was already chosen on the results screen
+  function openFromAudit(areas) {
+    ui.audit = areas;
+    if (areas.length === 1 && !state.habit) startFromAudit(areas[0]);
+    else render({ focus: true });
+  }
+
+  function auditView() {
+    var picks = ui.audit.map(function (id) { return L.AUDIT_STARTS[id]; });
+    var names = picks.map(function (p) { return p.area; });
+    var named = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
+
+    if (state.habit) {
+      return [
+        h('h1', {}, 'Your habit comes first'),
+        h('p', { class: 'lead' }, 'Your audit pointed to ' + named + '. Keep that for later: one habit at a time, until this one runs by itself.'),
+        h('div', { class: 'card habit-card' }, h('p', { class: 'sentence' }, L.sentence(state.habit))),
+        button('Keep going with my habit', function () { go('today'); }, 'primary wide')
+      ];
+    }
+
+    return [
+      h('h1', {}, 'Start with one'),
+      h('p', { class: 'lead' }, 'Your audit pointed to ' + named + '. ' + (picks.length > 1 ? 'Pick one habit to begin with.' : 'Here is a small way to start.') + ' You can change every word next.'),
+      picks.map(function (p, i) {
+        var id = ui.audit[i];
+        var preset = { action: p.action, tiny: p.tiny, cueType: 'after', cue: p.cue, prep: p.prep };
+        return h('div', { class: 'card habit-card' },
+          h('p', { class: 'quiet small' }, p.area + (i === 0 ? ', your keystone move' : '')),
+          h('p', { class: 'sentence' }, L.sentence(preset)),
+          h('p', {}, h('strong', {}, 'On a hard day: '), p.tiny),
+          button('Start with this one', function () { startFromAudit(id); }, i === 0 ? 'primary wide' : 'ghost wide'));
+      }),
+      h('p', { class: 'center small' },
+        h('a', { href: '#today', onclick: function (e) { e.preventDefault(); startWizard(); } }, 'Choose a different habit')),
+      h('p', { class: 'quiet center small' }, 'Only the area names came with this link, not your answers or scores. What you write stays in this browser.'),
+      isIOS && !isInstalled && h('p', { class: 'note' },
+        h('strong', {}, 'On iPhone or iPad? '), 'Safari and a Home Screen icon keep separate memories. Pick one and stay with it.')
+    ];
   }
 
   /* ---------- setup wizard ---------- */
@@ -259,6 +313,9 @@
       body.push(
         h('h2', {}, 'What do you want to do?'),
         h('p', { class: 'quiet' }, 'One thing. You can add the next one when this one runs by itself.'),
+        w.area && h('p', { class: 'note' }, 'Filled in from your audit (' + w.area + '). Change any word, or just tap Next.'),
+        w.area && isIOS && !isInstalled && h('p', { class: 'note' },
+          h('strong', {}, 'On iPhone or iPad? '), 'Safari and a Home Screen icon keep separate memories. Pick one and stay with it.'),
         field('action', 'My habit', { placeholder: 'Walk for 10 minutes' }, function () {
           reframe.hidden = !L.looksLikeAvoidance(d.action);
         }),
@@ -1053,6 +1110,11 @@
   });
 
   window.addEventListener('hashchange', function () {
+    var areas = L.auditAreas(location.hash);
+    if (areas.length) {
+      if (!ui.wizard && !ui.checkin) openFromAudit(areas);
+      return;
+    }
     var v = location.hash.slice(1);
     if (VIEWS.indexOf(v) !== -1 && v !== ui.view) go(v);
   });
@@ -1093,5 +1155,6 @@
 
   if (loaded.damaged) announce('Saved data could not be read. A copy was kept, and you are starting fresh.');
 
-  render();
+  if (ui.audit.length) openFromAudit(ui.audit);
+  else render();
 })();
