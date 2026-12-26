@@ -63,11 +63,11 @@
   var ANCHORS = [T('I wake up'), T('I brush my teeth'), T('my morning coffee'), T('lunch'), T('I get home'), T('dinner'), T('I get into bed')];
   // the chip, the "if" and the "then" are different words in Russian, so each language has its own list
   var OBSTACLES = I.lang === 'ru' ? [
-    { chip: 'Забываю', obstacle: 'я забуду', plan: 'сделаю малую версию, как только вспомню' },
-    { chip: 'Усталость', obstacle: 'я слишком устану', plan: 'сделаю только малую версию' },
-    { chip: 'Загруженный день', obstacle: 'день окажется забит', plan: 'сделаю малую версию перед сном' },
-    { chip: 'Не дома', obstacle: 'я буду не дома', plan: 'сделаю версию, которую можно где угодно' },
-    { chip: 'Нет настроения', obstacle: 'не будет настроения', plan: 'начну малую версию, а дальше решу' }
+    { chip: 'Забываю', obstacle: 'я забуду', plan: 'сделаю мини-версию, как только вспомню' },
+    { chip: 'Усталость', obstacle: 'я слишком устану', plan: 'сделаю только мини-версию' },
+    { chip: 'Загруженный день', obstacle: 'день окажется забит', plan: 'сделаю мини-версию перед сном' },
+    { chip: 'Не дома', obstacle: 'я буду не дома', plan: 'выберу то, что можно сделать где угодно' },
+    { chip: 'Нет настроения', obstacle: 'не будет настроения', plan: 'начну с мини-версии, а дальше решу' }
   ] : [
     { chip: 'I forget', obstacle: 'I forget', plan: 'do the small version the moment I remember' },
     { chip: 'Too tired', obstacle: 'I am too tired', plan: 'do only the small version' },

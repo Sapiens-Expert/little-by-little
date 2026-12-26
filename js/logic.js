@@ -328,7 +328,7 @@
     return out.join('\r\n ');
   }
 
-  function smallLine(habit) { return (habit.lang === 'ru' ? 'Малая версия тоже считается: ' : 'Small version counts: ') + habit.tiny; }
+  function smallLine(habit) { return (habit.lang === 'ru' ? 'Мини-версия тоже считается: ' : 'Small version counts: ') + habit.tiny; }
 
   function icsFor(habit, time, today, nowISO) {
     var day = firstScheduled(habit, today);
