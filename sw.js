@@ -1,5 +1,5 @@
 /* Little by Little: offline support. Network first, so updates arrive; the cache is the fallback. */
-const CACHE = 'littlebylittle-2';
+const CACHE = 'littlebylittle-3';
 const SHELL = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'ru/', 'ru/index.html', 'ru/manifest.webmanifest',

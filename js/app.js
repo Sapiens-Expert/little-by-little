@@ -172,7 +172,7 @@
     else if (ui.checkin) view = checkinView();
     else if (ui.audit.length) view = auditView();
     else if (ui.view === 'about') view = aboutView();
-    else if (!state.habit) view = welcomeView();
+    else if (!state.habit) view = ui.view === 'path' && state.graduated.length ? finishedView() : welcomeView();
     else if (ui.view === 'path') view = pathView();
     else view = todayView();
 
@@ -182,6 +182,7 @@
 
     var showNav = !ui.wizard && !ui.checkin;
     nav.hidden = !showNav;
+    nav.querySelector('a[href="#path"]').hidden = !state.habit && !state.graduated.length;
     Array.prototype.forEach.call(nav.querySelectorAll('a'), function (a) {
       if (a.getAttribute('href') === '#' + ui.view) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
@@ -486,7 +487,7 @@
           h('p', { class: 'sentence' }, L.sentence(d)),
           h('p', {}, h('strong', {}, T('On a hard day:') + ' '), d.tiny),
           L.ifThen(d) && h('p', {}, L.ifThen(d)),
-          d.why && h('p', { class: 'why' }, d.why)),
+          d.why && h('p', { class: 'why' }, h('strong', {}, T('Why') + ': '), d.why)),
         h('div', { class: 'note' },
           h('p', {}, h('strong', {}, T('Rehearse it once.') + ' '), T('Picture the moment: {cue}. See yourself starting. A few seconds is enough.', { cue: L.lowerFirst(L.cueClause(d)) })),
           h('p', {}, d.prep.trim() ? T('Then set it out: {prep}.', { prep: d.prep.trim() }) : T('Then put what you need where you will see it at that moment.'))),
@@ -822,7 +823,7 @@
 
     var questions = ITEMS.map(function (item, i) {
       return h('fieldset', { class: 'scale' },
-        h('legend', {}, T('"{action}" is something {item}', { action: state.habit.action, item: item })),
+        h('legend', {}, T('“{action}” is something {item}', { action: state.habit.action, item: item })),
         h('div', { class: 'scale-row' }, [1, 2, 3, 4, 5, 6, 7].map(function (n) {
           return h('label', {},
             h('input', {
@@ -881,7 +882,7 @@
           render({ focus: true });
         }, 'ghost')),
       callCard(),
-      h('div', { class: 'row end' }, button(T('Back to today'), function () { go('today'); }, 'primary'))
+      button(T('Back to today'), function () { go('today'); }, 'primary wide')
     ];
   }
 
@@ -1003,7 +1004,7 @@
       h('section', {},
         h('h2', {}, T('Days')),
         calendar(today),
-        h('p', { class: 'legend quiet small' }, mark('done'), ' ' + T('done') + ' ', mark('rain'), ' ' + T('rain day') + ' ', mark('missed'), ' ' + T('not done')),
+        h('p', { class: 'legend quiet small' }, mark('done'), ' ' + T('done') + ' ', mark('tiny'), ' ' + T('small version') + ' ', mark('rain'), ' ' + T('rain day') + ' ', mark('missed'), ' ' + T('not done')),
         ui.editDay && dayEditor(ui.editDay)),
 
       h('section', { class: 'card' },
@@ -1021,12 +1022,26 @@
             ? button(T('Call it second nature'), function () { ui.confirm = 'graduate'; render(); }, 'primary', { 'data-key': 'pave' })
             : null),
 
-      state.graduated.length ? h('section', {},
-        h('h2', {}, T('Now second nature')),
-        h('ul', { class: 'paved' }, state.graduated.map(function (g) {
-          return h('li', {}, h('strong', {}, g.habit.action), h('span', { class: 'quiet' },
-            ' ' + T('{n} {times}, since {date}', { n: L.repetitions(g.log), times: N(L.repetitions(g.log), 'time', 'times'), date: niceDate(g.graduatedOn, { day: 'numeric', month: 'short', year: 'numeric' }) })));
-        }))) : null
+      state.graduated.length ? finishedList() : null
+    ];
+  }
+
+  function finishedList() {
+    return h('section', {},
+      h('h2', {}, T('Now second nature')),
+      h('ul', { class: 'paved' }, state.graduated.map(function (g) {
+        return h('li', {}, h('strong', {}, g.habit.action), h('span', { class: 'quiet' },
+          ' ' + T('{n} {times}, since {date}', { n: L.repetitions(g.log), times: N(L.repetitions(g.log), 'time', 'times'), date: niceDate(g.graduatedOn, { day: 'numeric', month: 'short', year: 'numeric' }) })));
+      })));
+  }
+
+  // between habits: what is already yours, and the way to the next one
+  function finishedView() {
+    return [
+      h('h1', {}, T('Your path')),
+      scene(),
+      finishedList(),
+      button(T('Choose my next habit'), function () { startWizard(); }, 'primary wide')
     ];
   }
 
@@ -1166,7 +1181,7 @@
               button(T('Keep it'), function () { ui.confirm = null; render(); }, 'ghost')))
           : button(T('Delete everything'), function () { ui.confirm = 'wipe'; render(); }, 'link')),
 
-      h('p', { class: 'quiet small center' }, T('Little by Little is an O!Sapiens education tool for everyday routines. It is not medical advice. If a habit touches your health or a condition, check with a qualified professional. The app collects nothing: what you type stays in this browser. It is hosted on GitHub Pages, and GitHub logs visitors\' IP addresses for security.'))
+      h('p', { class: 'quiet small' }, T('Little by Little is an O!Sapiens education tool for everyday routines. It is not medical advice. If a habit touches your health or a condition, check with a qualified professional. The app collects nothing: what you type stays in this browser. It is hosted on GitHub Pages, and GitHub logs visitors\' IP addresses for security.'))
     ];
   }
 
